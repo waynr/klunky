@@ -11,56 +11,62 @@ use crate::Merge;
 
 type Result<T> = std::result::Result<T, ComponentError>;
 
+/// Errors that can occur during component operations.
 #[derive(Debug, thiserror::Error)]
 pub enum ComponentError {
+    /// The specified component is not registered for the current environment.
     #[error("unsupported component: {0}")]
     UnsupportedComponent(String),
 }
 
+/// The deployment environment for component configuration.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
 pub enum Environment {
+    /// Production environment.
     #[default]
     Production,
+    /// Staging environment.
     Staging,
 }
 
-// A registry of components that is populated at compile time using the [`inventory`] crate.
-// The intent of this registry is to centralize all configuration relevant to a given component for
-// all environments in that component's source file so that we never need to look in multiple files
-// to understand where hard-coded configuration values are coming from.
+/// A compile-time registration entry for a component.
 #[derive(Clone, Debug)]
 pub struct ComponentRegistration {
-    // The key that shows up in configuration files that override default values for a given
-    // component. For example, in a config for Production we might have a file that looks like
-    // the following:
-    //
-    // common:
-    //   # overrides the defaults for all components
-    // components:
-    //   querier: # <- config_key
-    //      # ComponentConfig setttings for the single Production querier
-    //   ingester: # <- config_key
-    //      # ComponentConfig setttings for the single Production ingester
-    //   garbage-collector: # <- config_key
-    //      # ComponentConfig setttings for the single Production garbage-collector
+    /// The key used in configuration files to reference this component.
+    ///
+    /// For example, in a config for Production we might have a file that looks like
+    /// the following:
+    ///
+    /// common:
+    ///   # overrides the defaults for all components
+    /// components:
+    ///   querier: # <- config_key
+    ///      # ComponentConfig setttings for the single Production querier
+    ///   ingester: # <- config_key
+    ///      # ComponentConfig setttings for the single Production ingester
+    ///   garbage-collector: # <- config_key
+    ///      # ComponentConfig setttings for the single Production garbage-collector
     pub config_key: &'static str,
 
-    // Each environment (Production, Staging) should be expected to have different default
-    // configuration values. This means we need to register components separately for each
-    // environment.
+    /// The environment this registration applies to.
+    ///
+    /// Each environment (Production, Staging) should be expected to have different default
+    /// configuration values. This means we need to register components separately for each
+    /// environment.
     pub environment: Environment,
 
-    // Enable components to specify their own constructor function so that this file doesn't have
-    // to explicitly reference any concrete Component types.
+    /// Factory function that creates a `Component` from a base config.
+    ///
+    /// Enable components to specify their own constructor function so that this file doesn't have
+    /// to explicitly reference any concrete Component types.
     pub constructor: fn(base: ComponentConfig) -> Box<dyn Component>,
 }
 
-// The static set of [`ComponentRegistration`]s. This gets populated with link time special sauce
-// by the [`linkme`] crate.
+/// The static set of component registrations, populated at link time by the `linkme` crate.
 #[distributed_slice]
 pub static COMPONENT_REGISTRATIONS: [ComponentRegistration];
 
-// The runtime point of entry to the component registration system.
+/// Runtime entry point for the component registration and configuration system.
 #[derive(Debug)]
 pub struct ComponentManager {
     environment: Environment,
@@ -68,6 +74,7 @@ pub struct ComponentManager {
 }
 
 impl ComponentManager {
+    /// Creates a new manager for the given environment, filtering registrations to match.
     pub fn new(environment: Environment) -> Self {
         let component_map = COMPONENT_REGISTRATIONS
             .iter()
@@ -84,30 +91,30 @@ impl ComponentManager {
         }
     }
 
-    // This method is where the magic of component configuration overrides happens. There are
-    // several levels of override that happen here, in the following order (lowest to highest
-    // precedence):
-    //
-    // * `base_cfg`: The first argument to this method.
-    // * `Component.environment_config(config_key, environment)`: The environment-specific defaults
-    //   for a given component instance. The "config_key" parameter to this method is given for
-    //   cases where a given component definition is used for multiple concrete components (ie the
-    //   three queriers in Staging).
-    // * `common_overrides`: The second argument to this method.
-    // * `component_overrides`: The third argument to this method.
-    //
-    // Arguments:
-    //
-    // * `base_cfg`: The lowest-precedence config, shared across all components. At the caller
-    //   level, this should be environment-specific but for the sake of this function we don't care
-    //   if it's shared across environments or not.
-    //
-    // * `common_overrides`: The next-lowest precedence config, shared across all components.
-    //   Expected to come from some kind of user input (like CLI flags or CRDs).
-    //
-    // * `component_overrides`: Per-component config overrides. These have the highest override
-    //   priority for each component, overriding the base_cfg, the common_overrides, and each
-    //   component's per-environment default values.
+    /// This method is where the magic of component configuration overrides happens. There are
+    /// several levels of override that happen here, in the following order (lowest to highest
+    /// precedence):
+    ///
+    /// * `base_cfg`: The first argument to this method.
+    /// * `Component.environment_config(config_key, environment)`: The environment-specific defaults
+    ///   for a given component instance. The "config_key" parameter to this method is given for
+    ///   cases where a given component definition is used for multiple concrete components (ie the
+    ///   three queriers in Staging).
+    /// * `common_overrides`: The second argument to this method.
+    /// * `component_overrides`: The third argument to this method.
+    ///
+    /// Arguments:
+    ///
+    /// * `base_cfg`: The lowest-precedence config, shared across all components. At the caller
+    ///   level, this should be environment-specific but for the sake of this function we don't care
+    ///   if it's shared across environments or not.
+    ///
+    /// * `common_overrides`: The next-lowest precedence config, shared across all components.
+    ///   Expected to come from some kind of user input (like CLI flags or CRDs).
+    ///
+    /// * `component_overrides`: Per-component config overrides. These have the highest override
+    ///   priority for each component, overriding the base_cfg, the common_overrides, and each
+    ///   component's per-environment default values.
     pub fn get_components_with_overrides(
         &self,
         base_cfg: &ComponentConfig,
@@ -201,44 +208,43 @@ impl ComponentManager {
     }
 }
 
-// A trait specifying the common behavior that all components must implement in order to be
-// compatible with the [`ComponentManager`]'s generic configuration merge/override behaviors.
+/// Defines the interface that all components must implement for the configuration override system.
 pub trait Component: std::fmt::Debug {
-    // Return a mutable reference to the component's internal ComponentConfig.
+    /// Returns a mutable reference to the component's internal [`ComponentConfig`].
     fn config_mut(&mut self) -> &mut ComponentConfig;
 
-    // Return a component-specific default ComponentConfig. This method takes a `&self` parameter
-    // for the sake of obeying Rust's object safety rules.
-    //
-    // The `config_key` parameter should match that of the [`ComponentRegistration.config_key`]
-    // field corresponding to the object being referenced -- this is necessary to support a case
-    // where there may be multiple configurable instances of the same concrete [`Component`]
-    // instance. A good example of this can be found in environments where we need to support
-    // multiple queriers -- "shared-querier", "flux-querier", and "internal-querier".
-    //
-    // The `env` key enables implementations to provide environment-specific a base config.
+    /// Return a component-specific default ComponentConfig. This method takes a `&self` parameter
+    /// for the sake of obeying Rust's object safety rules.
+    ///
+    /// The `config_key` parameter should match that of the [`ComponentRegistration::config_key`]
+    /// field corresponding to the object being referenced -- this is necessary to support a case
+    /// where there may be multiple configurable instances of the same concrete [`Component`]
+    /// instance. A good example of this can be found in environments where we need to support
+    /// multiple queriers -- "shared-querier", "flux-querier", and "internal-querier".
+    ///
+    /// The `env` key enables implementations to provide environment-specific a base config.
     fn environment_config(&self, config_key: &str, env: &Environment) -> ComponentConfig;
 
-    // All impls must produce a [`klunky::resourceset::ResourceSet`].
-    //
-    // Components may also take the opportunity to finalize their respective ComponentConfig after
-    // all overrides have been merged in, for example to generate a Vec<Url> based on the
-    // configured number of replicas or to produce calculated values of config variables based on
-    // other factors like the amount of memory configured.
+    /// All impls must produce a [`klunky::resourceset::ResourceSet`].
+    ///
+    /// Components may also take the opportunity to finalize their respective ComponentConfig after
+    /// all overrides have been merged in, for example to generate a `Vec<Url>` based on the
+    /// configured number of replicas or to produce calculated values of config variables based on
+    /// other factors like the amount of memory configured.
     fn resource_set(&self) -> ResourceSet;
 
-    // Some components need a chance to update internal state based on changes made during config
-    // override merges before generating a [`ResourceSet`]. Changes that happen here specifically
-    // rely on the fact that no more overrides will occur before the [`Component.resource_set`]
-    // method (seen above) is called.
+    /// Some components need a chance to update internal state based on changes made during config
+    /// override merges before generating a [`ResourceSet`]. Changes that happen here specifically
+    /// rely on the fact that no more overrides will occur before the [`Component::resource_set`]
+    /// method (seen above) is called.
     fn finalize(&mut self) {
         // do nothing by default since not all components will have any internal state concerns
         // after merging in all overrides
     }
 
-    // Enable each component to modify other components' ComponentConfig by implementing an
-    // optional mutator function. This enables one component to update settings on others, such as
-    // the Ingester providing ingester addresses or the Catalog providing a DSN.
+    /// Enable each component to modify other components' ComponentConfig by implementing an
+    /// optional mutator function. This enables one component to update settings on others, such as
+    /// the Ingester providing ingester addresses or the Catalog providing a DSN.
     fn mutate_other(&self, _other_cfg: &mut ComponentConfig) {
         // do nothing by default since most components likely won't mutate others
     }

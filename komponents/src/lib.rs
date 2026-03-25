@@ -1,3 +1,5 @@
+//! Component configuration, registration, and override system for building Kubernetes application deployments.
+
 use std::collections::BTreeMap;
 
 use klunky::{mixins::containers::HTTPProbe, reexports::k8s_openapi::DeepMerge};
@@ -8,7 +10,9 @@ pub mod components;
 pub mod config;
 pub mod sidecars;
 
+/// Replaces self with the given value unconditionally.
 pub trait Overwrite {
+    /// Overwrites self with `other`.
     fn overwrite(&mut self, other: Self);
 }
 
@@ -18,9 +22,12 @@ impl<T> Overwrite for T {
     }
 }
 
+/// Combines two values, with the `other` value taking precedence for overlapping fields.
 pub trait Merge {
+    /// Merges `other` into self.
     fn merge(&mut self, other: Self);
 
+    /// Merges self into `other`, returning `other` with self's values taking precedence.
     fn left_merge(self, mut other: Self) -> Self
     where
         Self: Sized,
@@ -29,6 +36,7 @@ pub trait Merge {
         other
     }
 
+    /// Merges `other` into self if `other` is `Some`.
     fn merge_option(&mut self, other: Option<Self>)
     where
         Self: Sized,
@@ -63,6 +71,7 @@ impl<K: Ord, V: Merge> Merge for BTreeMap<K, V> {
     }
 }
 
+/// Deep-merges two `Option` values using k8s-openapi's `DeepMerge` trait.
 pub fn deep_merge_option<T: DeepMerge>(left: &mut Option<T>, right: Option<T>) {
     if let Some(right) = right {
         if let Some(left) = left {
@@ -73,6 +82,7 @@ pub fn deep_merge_option<T: DeepMerge>(left: &mut Option<T>, right: Option<T>) {
     }
 }
 
+/// Merges two `Option` values using the [`Merge`] trait.
 pub fn merge_option<T: Merge>(left: &mut Option<T>, right: Option<T>) {
     if let Some(right) = right {
         if let Some(left) = left {
@@ -83,6 +93,7 @@ pub fn merge_option<T: Merge>(left: &mut Option<T>, right: Option<T>) {
     }
 }
 
+/// Overwrites `left` with `right` if `right` is `Some`.
 pub fn overwrite_option<T>(left: &mut Option<T>, right: Option<T>) {
     if right.is_some() {
         *left = right;

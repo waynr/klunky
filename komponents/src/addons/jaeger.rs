@@ -4,6 +4,7 @@ use klunky::mixins::{
     containers::HasContainers, envvars::EnvVarsMixin, pod_spec::HasPodTemplateSpec,
 };
 
+/// Configuration for Jaeger distributed tracing.
 #[derive(Clone, Debug, Deserialize)]
 pub struct JaegerConfig {
     pub agent_port: u16,
@@ -15,6 +16,7 @@ pub struct JaegerConfig {
 }
 
 impl JaegerConfig {
+    /// Creates a new Jaeger configuration with the given tracing parameters and a default agent port of 6831.
     pub fn new(
         mode: impl Into<String>,
         service_name: impl Into<String>,

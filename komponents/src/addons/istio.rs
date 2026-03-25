@@ -11,6 +11,7 @@ use klunky::{
     },
 };
 
+/// Configuration for the Istio service mesh sidecar injection.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct IstioConfig {
     pub proxy_memory: Option<String>,

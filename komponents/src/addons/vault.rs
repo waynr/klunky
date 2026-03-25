@@ -5,6 +5,7 @@ use klunky::mixins::{
     pod_spec::HasPodTemplateSpec,
 };
 
+/// Configuration for HashiCorp Vault agent sidecar injection.
 #[derive(Clone, Debug, Deserialize)]
 pub struct VaultConfig {
     pub role: String,

@@ -52,16 +52,22 @@ use crate::Overwrite;
 
 type Result<T> = std::result::Result<T, BaseConfigError>;
 
+/// Errors related to base configuration parsing.
 #[derive(Debug, thiserror::Error)]
 pub enum BaseConfigError {
+    /// The URL for a cache peer could not be parsed.
     #[error("invalid cache peer url: {0}")]
     InvalidCachePeerUrl(#[from] url::ParseError),
 }
 
+/// Data source name variants for the catalog.
 #[derive(Clone, Debug, Deserialize)]
 pub enum CatalogDSN {
+    /// A direct PostgreSQL connection string.
     Postgres(String),
+    /// A file path containing the DSN.
     DSNFile(String),
+    /// A list of catalog cache peer URLs.
     CatalogCache(Vec<url::Url>),
 }
 
@@ -102,6 +108,7 @@ impl std::fmt::Display for CatalogDSN {
     }
 }
 
+/// Object store configuration.
 #[derive(Clone, Debug, Deserialize)]
 pub struct ObjectStore {
     #[serde(rename = "type")]
@@ -110,10 +117,12 @@ pub struct ObjectStore {
 }
 
 impl ObjectStore {
+    /// Returns the object store type, panicking if unset.
     pub fn type_(&self) -> &str {
         self.type_.as_ref().expect("must set ObjectStore.type_")
     }
 
+    /// Returns the bucket name, panicking if unset.
     pub fn bucket_name(&self) -> &str {
         self.bucket_name
             .as_ref()
@@ -128,6 +137,7 @@ impl Merge for ObjectStore {
     }
 }
 
+/// CPU and memory resource requests and limits for a container.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct Resources {
     pub cpu_limit: Option<String>,
@@ -145,6 +155,7 @@ impl Merge for Resources {
     }
 }
 
+/// Replica count and rolling update configuration.
 #[derive(Clone, Debug, Deserialize)]
 pub struct Scaling {
     pub replicas: Option<u32>,
@@ -183,11 +194,13 @@ impl Merge for Scaling {
 }
 
 impl Scaling {
+    /// Returns the configured replica count, defaulting to 3.
     pub fn replicas(&self) -> u32 {
         self.replicas.unwrap_or(3)
     }
 }
 
+/// Overrides for application-level metadata and settings.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct ApplicationOverrides {
     #[serde(default)]
@@ -209,6 +222,7 @@ impl Merge for ApplicationOverrides {
     }
 }
 
+/// Overrides applied to the pod spec of a workload.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct PodSpecOverrides {
     #[serde(default)]
@@ -295,6 +309,7 @@ impl PodSpecOverrides {
     }
 }
 
+/// Overrides applied to a specific container within a workload.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct ContainerOverrides {
     pub command: Option<Vec<String>>,
@@ -328,6 +343,7 @@ impl Merge for ContainerOverrides {
 }
 
 impl ContainerOverrides {
+    /// Merges additional environment variables into the container overrides.
     pub(crate) fn merge_env(&mut self, env: impl IntoIterator<Item = (&'static str, String)>) {
         let mut to_merge = env.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
 
@@ -405,6 +421,7 @@ impl ContainerOverrides {
     }
 }
 
+/// Template for creating a PersistentVolumeClaim attached to a StatefulSet.
 #[derive(Clone, Debug, Deserialize)]
 pub struct PvcTemplate {
     pub mount_container: Option<String>,
@@ -439,6 +456,7 @@ impl Merge for PvcTemplate {
     }
 }
 
+/// Overrides applied to a Service resource.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct ServiceOverrides {
     #[serde(default)]
@@ -476,6 +494,7 @@ impl ServiceOverrides {
     }
 }
 
+/// Overrides applied to a PodDisruptionBudget resource.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct PodDisruptionBudgetOverrides {
     pub spec: Option<PodDisruptionBudgetSpec>,
@@ -493,6 +512,7 @@ impl Merge for PodDisruptionBudgetOverrides {
     }
 }
 
+/// Configuration for ingester peer discovery.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct IngesterConfig {
     pub hosts: Vec<String>,
@@ -502,6 +522,7 @@ pub struct IngesterConfig {
 }
 
 impl IngesterConfig {
+    /// Returns gRPC socket addresses for all ingester hosts.
     pub fn grpc_addresses(&self) -> Vec<String> {
         self.hosts
             .iter()
@@ -509,6 +530,7 @@ impl IngesterConfig {
             .collect()
     }
 
+    /// Returns gossip protocol socket addresses for all ingester hosts.
     pub fn gossip_addresses(&self) -> Vec<String> {
         self.hosts
             .iter()
@@ -517,26 +539,26 @@ impl IngesterConfig {
     }
 }
 
-// A configuration abstraction used to render [`k8s_openapi`] data structures for a given
-// application. For example, a "querier" component needs a Deployment, a
-// Service, a PodDisruptionBudget, etc. This data structure facilitates configuring those resources
-// for the component without needing to explicitly set every single value in the full
-// [`k8s_openapi`] data structure.
-//
-// There are two key traits that make this struct work. First, [`Deserialize`], which enables this
-// struct to be loaded at runtime via CLI flags or CRDs. Second, the ['Merge'] trait in combination
-// with the fact that all elements are either [`Option<T>`] or a collection type like [`BTreeMap`];
-// this enables multiple levels of successive overrides to be applied.
-//
-// For more detail about override ordering, see the docstrings on [`components::ComponentManager`].
-//
-// The primary responsibility of a [`ComponentConfig`] (after all overrides have been resolved) is
-// to render [`k8s_openapi`] Kubernetes resources for a given component. Examples of this happening
-// can be seen in the [`ComponentConfig.full_deployment`] and [`ComponentConfig.full_stateful_set`]
-// methods, both of which produce a [`klunky::resourceset::ResourceSet`]. This resource set
-// abstraction is the more or less final state of a component's Kubernetes resources before they
-// are either serialized to disk in a local render mode or patched to a live Kubernetes API to
-// actually deploy the component/application.
+/// A configuration abstraction used to render [`k8s_openapi`] data structures for a given
+/// application. For example, a "querier" component needs a Deployment, a
+/// Service, a PodDisruptionBudget, etc. This data structure facilitates configuring those resources
+/// for the component without needing to explicitly set every single value in the full
+/// [`k8s_openapi`] data structure.
+///
+/// There are two key traits that make this struct work. First, [`Deserialize`], which enables this
+/// struct to be loaded at runtime via CLI flags or CRDs. Second, the ['Merge'] trait in combination
+/// with the fact that all elements are either [`Option<T>`] or a collection type like [`BTreeMap`];
+/// this enables multiple levels of successive overrides to be applied.
+///
+/// For more detail about override ordering, see the docstrings on [`ComponentManager`](crate::components::ComponentManager).
+///
+/// The primary responsibility of a [`ComponentConfig`] (after all overrides have been resolved) is
+/// to render [`k8s_openapi`] Kubernetes resources for a given component. Examples of this happening
+/// can be seen in the [`ComponentConfig::full_deployment`] and [`ComponentConfig::full_stateful_set`]
+/// methods, both of which produce a [`klunky::resourceset::ResourceSet`]. This resource set
+/// abstraction is the more or less final state of a component's Kubernetes resources before they
+/// are either serialized to disk in a local render mode or patched to a live Kubernetes API to
+/// actually deploy the component/application.
 #[derive(Clone, Debug, Deserialize)]
 pub struct ComponentConfig {
     #[serde(default)]
@@ -649,18 +671,21 @@ impl ComponentConfig {
             .as_str()
     }
 
+    /// Returns the primary container name, panicking if unset.
     pub fn primary_container_name(&self) -> &str {
         self.primary_container_name
             .as_deref()
             .expect("ComponentConfig.primary_container_name must be set")
     }
 
+    /// Returns the scaling configuration, panicking if unset.
     pub fn must_get_scaling(&self) -> &Scaling {
         self.scaling
             .as_ref()
             .expect("ComponentConfig.scaling must be set")
     }
 
+    /// Sets an environment variable on the named container only if not already set.
     pub fn set_env_var_if_unset(
         &mut self,
         container_name: &str,
@@ -852,6 +877,7 @@ impl ComponentConfig {
         ss
     }
 
+    /// Builds a complete [`ResourceSet`] with a Deployment, Service, and optional PodDisruptionBudget.
     pub fn full_deployment(&self) -> ResourceSet {
         let mut resources: ResourceSet = Default::default();
 
@@ -870,6 +896,7 @@ impl ComponentConfig {
         resources
     }
 
+    /// Builds a complete [`ResourceSet`] with a StatefulSet, Service, and optional PodDisruptionBudget.
     pub fn full_stateful_set(&self) -> ResourceSet {
         let mut resources: ResourceSet = Default::default();
 
@@ -961,6 +988,7 @@ impl ComponentConfig {
         }
     }
 
+    /// Generates gRPC peer URLs for the component's StatefulSet pods.
     pub fn get_grpc_peers(&self, container_name: &str) -> Vec<url::Url> {
         let service_name = self.app_name.as_str();
         let port = self
@@ -979,6 +1007,7 @@ impl ComponentConfig {
             .expect("always produces a valid shared grpc url")
     }
 
+    /// Returns a comma-separated string of gRPC peer addresses.
     pub fn get_grpc_addresses(&self, container_name: &str) -> String {
         self.get_grpc_peers(container_name)
             .iter()

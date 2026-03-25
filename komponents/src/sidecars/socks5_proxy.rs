@@ -9,6 +9,7 @@ use klunky::{
     },
 };
 
+/// Configuration for a SOCKS5 proxy sidecar container.
 #[derive(Clone, Debug, Deserialize)]
 pub struct Socks5ProxyConfig {
     port: u16,
