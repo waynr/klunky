@@ -4,21 +4,28 @@ use k8s_openapi::apimachinery::pkg::util::intstr::IntOrString;
 use super::PercentOrCount;
 use crate::default;
 
+/// Extension methods for configuring a [`Deployment`].
 pub trait DeploymentExt {
+    /// Sets the minimum number of seconds a pod must be ready before being considered available.
     fn set_min_ready_seconds(&mut self, v: u32) -> &mut Self;
 
+    /// Sets the maximum time in seconds for a deployment to make progress.
     fn set_progress_deadline_seconds(&mut self, v: u32) -> &mut Self;
 
+    /// Sets the desired number of replicas.
     fn set_replicas(&mut self, v: u32) -> &mut Self;
 
+    /// Sets the number of old ReplicaSets to retain.
     fn set_revision_history_limit(&mut self, v: u32) -> &mut Self;
 
+    /// Configures the rolling update strategy with optional max surge and max unavailable.
     fn set_rolling_update(
         &mut self,
         max_surge: Option<PercentOrCount>,
         max_unavailable: Option<u32>,
     ) -> &mut Self;
 
+    /// Adds a match label to the deployment's selector.
     fn insert_selector_match_label(
         &mut self,
         key: impl Into<String>,

@@ -6,6 +6,7 @@ use k8s_openapi::{
     apimachinery::pkg::apis::meta::v1::{LabelSelector, LabelSelectorRequirement},
 };
 
+/// Creates an [`Affinity`] with a required pod anti-affinity rule that prevents co-scheduling pods with the same `app.kubernetes.io/instance` label on the same node.
 pub fn pod_anti_affinity_required(name: impl Into<String>) -> Affinity {
     Affinity {
         pod_anti_affinity: Some(PodAntiAffinity {
@@ -27,6 +28,7 @@ pub fn pod_anti_affinity_required(name: impl Into<String>) -> Affinity {
     }
 }
 
+/// Creates an [`Affinity`] with a preferred (weight 100) pod anti-affinity rule that discourages co-scheduling pods with the same `app.kubernetes.io/instance` label on the same node.
 pub fn pod_anti_affinity_preferred(name: impl Into<String>) -> Affinity {
     Affinity {
         pod_anti_affinity: Some(PodAntiAffinity {
@@ -53,6 +55,7 @@ pub fn pod_anti_affinity_preferred(name: impl Into<String>) -> Affinity {
     }
 }
 
+/// Creates an [`Affinity`] with a required node affinity rule matching nodes where the given label key equals the given value.
 pub fn node_affinity(
     selector_key: impl Into<String>,
     selector_value: impl Into<String>,

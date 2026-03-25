@@ -9,7 +9,9 @@ use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
 
 use crate::default;
 
+/// Provides mutable access to a resource's [`ObjectMeta`].
 pub trait HasObjectMeta {
+    /// Returns a mutable reference to the resource's [`ObjectMeta`].
     fn get_object_meta_mut(&mut self) -> &mut ObjectMeta;
 }
 
@@ -36,16 +38,21 @@ impl HasObjectMeta for PodTemplateSpec {
     }
 }
 
+/// Methods for adding annotations and labels to a resource's metadata.
 pub trait HasMetadata {
+    /// Adds an annotation to the resource's metadata.
     fn push_annotation(&mut self, key: impl Into<String>, value: impl Into<String>) -> &mut Self;
 
+    /// Adds multiple annotations to the resource's metadata.
     fn append_annotations<'a, S: Into<String> + Clone + 'a>(
         &mut self,
         kvs: impl IntoIterator<Item = &'a (S, S)>,
     ) -> &mut Self;
 
+    /// Adds a label to the resource's metadata.
     fn push_label(&mut self, key: impl Into<String>, value: impl Into<String>) -> &mut Self;
 
+    /// Adds multiple labels to the resource's metadata.
     fn append_labels<'a, S: Into<String> + Clone + 'a>(
         &mut self,
         kvs: impl IntoIterator<Item = &'a (S, S)>,

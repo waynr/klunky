@@ -5,7 +5,9 @@ use kube_custom_resources_rs::cert_manager_io::v1::issuers::IssuerAcmeSolvers;
 use kube_custom_resources_rs::cert_manager_io::v1::issuers::IssuerAcmeSolversHttp01;
 use kube_custom_resources_rs::cert_manager_io::v1::issuers::IssuerAcmeSolversHttp01Ingress;
 
+/// Methods for configuring ACME certificate issuance on a cert-manager [`Issuer`].
 pub trait AcmeMixin {
+    /// Configures the issuer with ACME settings including server URL, email, private key secret, and HTTP01 ingress solver.
     fn acme(
         self,
         server: impl Into<String>,

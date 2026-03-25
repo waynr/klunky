@@ -6,16 +6,22 @@ use crate::default;
 /// Provide mutable access to a given resource's inner [`Container`]s. This should be implemented
 /// for any type that implements [`HasPodSpec`].
 pub trait HasContainers {
+    /// Adds a container to the resource's pod spec.
     fn push_container(&mut self, container: Container) -> &mut Self;
 
+    /// Adds an init container to the resource's pod spec.
     fn push_init_container(&mut self, container: Container) -> &mut Self;
 
+    /// Appends multiple containers to the resource's pod spec.
     fn append_containers(&mut self, container: impl IntoIterator<Item = Container>) -> &mut Self;
 
+    /// Returns mutable references to all containers in the resource's pod spec.
     fn containers_mut(&mut self) -> impl IntoIterator<Item = &mut Container>;
 
+    /// Returns a mutable reference to the container with the given name, if it exists.
     fn get_container_by_name(&mut self, name: impl Into<String>) -> Option<&mut Container>;
 
+    /// Sorts containers and their ports alphabetically by name.
     fn sort_containers_by_name(&mut self);
 }
 
@@ -139,6 +145,7 @@ pub mod container_ext {
 
     use crate::default;
 
+    /// Kubernetes container image pull policy.
     #[derive(Debug)]
     pub enum ImagePullPolicy {
         Always,
@@ -156,6 +163,7 @@ pub mod container_ext {
         }
     }
 
+    /// Kubernetes container restart policy.
     #[derive(Debug)]
     pub enum RestartPolicy {
         Always,
@@ -169,6 +177,7 @@ pub mod container_ext {
         }
     }
 
+    /// Configuration for a container port mapping.
     #[derive(Debug, Default)]
     pub struct ContainerPort {
         pub container_port: i32,
@@ -190,6 +199,7 @@ pub mod container_ext {
         }
     }
 
+    /// Configuration for mounting a volume into a container.
     #[derive(Clone, Debug)]
     pub struct VolumeMount {
         pub mount_path: String,
@@ -210,6 +220,7 @@ pub mod container_ext {
     use k8s_openapi::api::core::v1::Probe as ApiProbe;
     use k8s_openapi::apimachinery::pkg::util::intstr::IntOrString;
 
+    /// Configuration for an HTTP-based health probe.
     #[derive(Clone, Debug, Deserialize)]
     pub struct HTTPProbe {
         pub path: Option<String>,
@@ -296,39 +307,54 @@ pub mod container_ext {
         }
     }
 
+    /// Extension methods for configuring a [`Container`].
     pub trait ContainerExt {
+        /// Sets the container's command.
         fn set_command(&mut self, ss: impl IntoIterator<Item = impl Into<String>>) -> &mut Self;
 
+        /// Sets the container's arguments.
         fn set_args(&mut self, ss: impl IntoIterator<Item = impl Into<String>>) -> &mut Self;
 
+        /// Sets the container's restart policy.
         fn set_restart_policy(&mut self, s: RestartPolicy) -> &mut Self;
 
+        /// Sets the container's image pull policy.
         fn set_image_pull_policy(&mut self, s: ImagePullPolicy) -> &mut Self;
 
+        /// Sets the container's CPU request.
         fn set_cpu_request(&mut self, r: String) -> &mut Self;
 
+        /// Sets the container's CPU limit.
         fn set_cpu_limit(&mut self, r: String) -> &mut Self;
 
+        /// Sets the container's memory request.
         fn set_mem_request(&mut self, r: String) -> &mut Self;
 
+        /// Sets the container's memory limit.
         fn set_mem_limit(&mut self, r: String) -> &mut Self;
 
+        /// Sets the container's readiness probe.
         fn set_readiness_probe(&mut self, r: impl Into<ApiProbe>) -> &mut Self;
 
+        /// Sets the container's startup probe.
         fn set_startup_probe(&mut self, r: impl Into<ApiProbe>) -> &mut Self;
 
+        /// Merges the given capabilities into the container's security context.
         fn push_security_context_capabilities(&mut self, s: Capabilities) -> &mut Self;
 
+        /// Appends container port mappings.
         fn append_container_ports(
             &mut self,
             s: impl IntoIterator<Item = impl Into<ContainerPort>>,
         ) -> &mut Self;
 
+        /// Appends volume mounts to the container.
         fn append_volume_mounts(
             &mut self,
             s: impl IntoIterator<Item = impl Into<VolumeMount>>,
         ) -> &mut Self;
 
+        /// Adds a single volume mount to the container.
         fn push_volume_mount(&mut self, v: VolumeMount) -> &mut Self;
     }
 

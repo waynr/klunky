@@ -7,7 +7,9 @@ use k8s_openapi::api::networking::v1::IngressServiceBackend;
 use k8s_openapi::api::networking::v1::IngressTLS;
 use k8s_openapi::api::networking::v1::ServiceBackendPort;
 
+/// Methods for adding HTTP routing rules to an [`Ingress`].
 pub trait IngressRuleMixin {
+    /// Adds an HTTP prefix-based routing rule that forwards traffic to the given service and port.
     fn http_service_prefix_rule(
         self,
         host: Option<String>,
@@ -57,7 +59,9 @@ impl IngressRuleMixin for Ingress {
     }
 }
 
+/// Methods for adding TLS configuration to an [`Ingress`].
 pub trait IngressTlsMixin {
+    /// Adds a TLS entry with the given hosts and secret name.
     fn tls(self, hosts: Vec<String>, secret_name: impl Into<String>) -> Self;
 }
 

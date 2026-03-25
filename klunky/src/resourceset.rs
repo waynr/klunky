@@ -22,20 +22,26 @@ use crate::mixins::envvars::EnvVarsMixin;
 
 type Result<T> = std::result::Result<T, ResourceSetError>;
 
+/// Errors that can occur when operating on a [`ResourceSet`].
 #[derive(Debug, thiserror::Error)]
 pub enum ResourceSetError {
+    /// The specified path is not a directory.
     #[error("not a directory: {0}")]
     NotADirectory(String),
 
+    /// Failed to create a resource via the Kubernetes API.
     #[error("creating resource: {0}")]
     CreatingResource(Box<dyn std::error::Error>),
 
+    /// A namespace was required but not specified.
     #[error("must specify namespace")]
     MissingNamespace,
 
+    /// Failed to write a resource file to disk.
     #[error("writing to file: {0}")]
     WritingToFile(std::io::Error),
 
+    /// Failed to serialize a resource to YAML.
     #[error("serializing to yaml: {0}")]
     SerializingToYaml(serde_yaml::Error),
 }
@@ -51,6 +57,7 @@ pub struct ResourceSet {
     pub pod_distruption_budgets: HashMap<String, PodDisruptionBudget>,
 }
 
+/// Identifies a specific resource within a [`ResourceSet`] by type and name.
 #[derive(Debug)]
 pub enum ResourceIndex {
     Deployment(&'static str),
@@ -59,12 +66,14 @@ pub enum ResourceIndex {
     PodDisruptionBudget(&'static str),
 }
 
+/// A typed index for looking up a specific resource type in a [`ResourceSet`].
 #[derive(Debug)]
 pub struct ResourceIdx<T> {
     name: &'static str,
     _inner: std::marker::PhantomData<T>,
 }
 
+/// Creates a new [`ResourceIdx<T>`] with the given name.
 pub fn resource_idx<T>(name: &'static str) -> ResourceIdx<T> {
     ResourceIdx {
         name,
@@ -73,24 +82,28 @@ pub fn resource_idx<T>(name: &'static str) -> ResourceIdx<T> {
 }
 
 impl ResourceIdx<Deployment> {
+    /// Looks up the resource by name in the given [`ResourceSet`].
     pub fn get_rsrc<'a>(&self, set: &'a ResourceSet) -> Option<&'a Deployment> {
         set.deployments.get(self.name)
     }
 }
 
 impl ResourceIdx<Service> {
+    /// Looks up the resource by name in the given [`ResourceSet`].
     pub fn get_rsrc<'a>(&self, set: &'a ResourceSet) -> Option<&'a Service> {
         set.services.get(self.name)
     }
 }
 
 impl ResourceIdx<StatefulSet> {
+    /// Looks up the resource by name in the given [`ResourceSet`].
     pub fn get_rsrc<'a>(&self, set: &'a ResourceSet) -> Option<&'a StatefulSet> {
         set.stateful_sets.get(self.name)
     }
 }
 
 impl ResourceIdx<PodDisruptionBudget> {
+    /// Looks up the resource by name in the given [`ResourceSet`].
     pub fn get_rsrc<'a>(&self, set: &'a ResourceSet) -> Option<&'a PodDisruptionBudget> {
         set.pod_distruption_budgets.get(self.name)
     }
@@ -135,6 +148,7 @@ impl ResourceSet {
         Ok(())
     }
 
+    /// Merges another `ResourceSet` into this one, combining all resource maps.
     pub fn merge(self, other: Self) -> Self {
         let Self {
             mut deployments,
@@ -170,6 +184,7 @@ impl ResourceSet {
         }
     }
 
+    /// Serializes all resources to YAML files in the given directory.
     pub fn write_to_directory(&mut self, dir: PathBuf) -> Result<()> {
         if !dir.is_dir() {
             return Err(ResourceSetError::NotADirectory(
@@ -189,7 +204,7 @@ impl ResourceSet {
         Ok(())
     }
 
-    // returns what would be the basename of the rendered file and the rendered output itself
+    /// Renders a single resource identified by the given index to a YAML string.
     pub fn render_resource_to_string(&self, index: &ResourceIndex) -> Option<RenderedResource> {
         match index {
             ResourceIndex::Deployment(name) => self.deployments.get(*name).map(get_serialized),
@@ -218,9 +233,12 @@ where
     Ok(())
 }
 
+/// A resource that has been serialized to YAML, with its file basename.
 #[derive(Debug)]
 pub struct RenderedResource {
+    /// The filename for this resource.
     pub basename: String,
+    /// The YAML content.
     pub yaml: String,
 }
 

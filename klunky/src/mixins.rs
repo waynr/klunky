@@ -12,9 +12,12 @@ pub mod pod_spec;
 pub mod secrets;
 pub mod stateful_set;
 
+/// Represents a value that can be either a percentage or an absolute count.
 #[derive(Clone, Debug, Deserialize)]
 pub enum PercentOrCount {
+    /// A percentage value.
     Percent(u32),
+    /// An absolute count.
     Count(u32),
 }
 
@@ -27,6 +30,7 @@ impl From<PercentOrCount> for IntOrString {
     }
 }
 
+/// Convenience re-exports of all mixin traits.
 pub mod prelude {
     #[allow(unused_imports)]
     use super::cert_issuer::*;

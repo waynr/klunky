@@ -1,14 +1,18 @@
+//! Type-safe builders and mixin traits for constructing Kubernetes resources.
+
 pub mod affinities;
 pub mod base;
 pub mod client;
 pub mod mixins;
 pub mod resourceset;
 
+/// Re-exports of core dependencies for downstream crates.
 pub mod reexports {
     pub use k8s_openapi;
     pub use kube;
 }
 
+/// Implements `Deref`, `DerefMut`, `AsRef`, and `AsMut` for types that contain a `ResourceSet` field named `resources`.
 #[macro_export]
 macro_rules! impl_asref_deref {
     ($t:ty) => {
@@ -47,6 +51,7 @@ macro_rules! impl_asref_deref {
     };
 }
 
+/// Shorthand for `Default::default()`.
 pub fn default<T: Default>() -> T {
     Default::default()
 }

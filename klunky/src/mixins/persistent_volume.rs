@@ -4,8 +4,10 @@ use serde::Deserialize;
 
 use crate::default;
 
+/// Persistent volume access modes.
 #[derive(Clone, Debug, Deserialize)]
 pub enum AccessMode {
+    /// The volume can be mounted as read-write by a single node.
     ReadWriteOnce,
 }
 
@@ -18,11 +20,15 @@ impl std::fmt::Display for AccessMode {
     }
 }
 
+/// Extension methods for configuring a [`PersistentVolumeClaim`].
 pub trait PersistentVolumeClaimExt {
+    /// Adds an access mode to the claim.
     fn push_access_mode(&mut self, v: AccessMode) -> &mut Self;
 
+    /// Sets the storage size request.
     fn set_storage_request(&mut self, v: impl Into<String>) -> &mut Self;
 
+    /// Sets the storage class name.
     fn set_storage_class(&mut self, v: impl Into<String>) -> &mut Self;
 }
 

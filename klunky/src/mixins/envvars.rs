@@ -8,9 +8,12 @@ use crate::default;
 
 use super::containers::HasContainers;
 
+/// Methods for managing environment variables on containers and resources.
 pub trait EnvVarsMixin {
+    /// Sets a plain environment variable with the given name and value.
     fn env_var(&mut self, name: impl Into<String>, value: impl Into<String>) -> &mut Self;
 
+    /// Sets an environment variable sourced from a Kubernetes secret.
     fn env_var_from_secret(
         &mut self,
         var_name: impl Into<String>,
@@ -19,12 +22,14 @@ pub trait EnvVarsMixin {
         optional: bool,
     ) -> &mut Self;
 
+    /// Sets an environment variable sourced from a pod field reference.
     fn env_var_from_field_ref(
         &mut self,
         var_name: impl Into<String>,
         field_path: impl Into<String>,
     ) -> &mut Self;
 
+    /// Sorts environment variables alphabetically by name.
     fn sort_env_vars(&mut self);
 }
 

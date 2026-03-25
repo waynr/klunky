@@ -11,6 +11,7 @@ use kube_custom_resources_rs::cert_manager_io::v1::issuers::Issuer;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
+/// Applies cluster-scoped resources to the Kubernetes API using server-side apply.
 pub async fn create<'a, T>(
     params: &PatchParams,
     resources: impl Iterator<Item = &'a T>,
@@ -32,6 +33,7 @@ where
     Ok(())
 }
 
+/// Applies namespace-scoped resources to the Kubernetes API using server-side apply.
 pub async fn create_namespaced<'a, T>(
     params: &PatchParams,
     resources: impl Iterator<Item = &'a T>,
@@ -92,6 +94,7 @@ where
 
 use kube::Resource as _;
 
+/// Applies cert-manager [`Issuer`] resources to the Kubernetes API using server-side apply.
 pub async fn create_issuers<'a>(
     params: &PatchParams,
     issuers: impl Iterator<Item = &'a Issuer>,

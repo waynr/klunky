@@ -3,7 +3,9 @@ use k8s_openapi::api::core::v1::LocalObjectReference;
 use super::pod_spec::HasPodSpec;
 use crate::default;
 
+/// Methods for adding image pull secrets to a pod spec.
 pub trait AddImagePullSecretMixin {
+    /// Adds an image pull secret reference to the resource's pod spec.
     fn add_image_pull_secret(self, secret_name: impl Into<String>) -> Self;
 }
 

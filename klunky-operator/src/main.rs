@@ -7,17 +7,22 @@ use klunky::resourceset::ResourceSetError;
 
 type Result<T> = std::result::Result<T, MainError>;
 
+/// Errors that can occur during operator execution.
 #[derive(Debug, thiserror::Error)]
 pub enum MainError {
+    /// Failed to write rendered resources to a directory.
     #[error("rendering to directory: {0}")]
     WritingToDirectory(ResourceSetError),
 
+    /// Failed to parse command-line arguments.
     #[error("parsing command line: {0}")]
     ParsingCLI(clap::Error),
 
+    /// Failed to read an overrides file from disk.
     #[error("loading overrides: {0}")]
     LoadingOverrides(std::io::Error),
 
+    /// Failed to deserialize an overrides file from YAML.
     #[error("deserializing overrides: {0}")]
     DeserializingOverrides(serde_yaml::Error),
 }

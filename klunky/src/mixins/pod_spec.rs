@@ -11,8 +11,10 @@ use crate::default;
 /// basis for many of `klunky`'s mixin traits -- if it's implemented for a given type, then in all
 /// likelihood then it's possible to make use of most mixin traits on that type.
 pub trait HasPodSpec {
+    /// Returns a mutable reference to the resource's inner [`PodSpec`].
     fn get_pod_spec_mut(&mut self) -> &mut PodSpec;
 
+    /// Applies a closure to the resource's inner [`PodSpec`].
     fn update_pod_spec(&mut self, mut f: impl FnMut(&mut PodSpec)) {
         let ps = self.get_pod_spec_mut();
         f(ps);
@@ -48,6 +50,7 @@ impl HasPodSpec for Pod {
 /// for a given type, then in all likelihood then it's possible to make use of most mixin traits on
 /// that type.
 pub trait HasPodTemplateSpec {
+    /// Returns a mutable reference to the resource's inner [`PodTemplateSpec`].
     fn get_pod_template_spec_mut(&mut self) -> &mut PodTemplateSpec;
 }
 
@@ -79,31 +82,43 @@ pub mod pod_spec_ext {
     use super::super::containers::HTTPProbe;
     use crate::default;
 
+    /// Extension methods for configuring a [`PodSpec`].
     pub trait PodSpecExt {
+        /// Adds a DNS configuration option.
         fn push_dns_config_option(
             &mut self,
             name: impl Into<String>,
             value: impl Into<String>,
         ) -> &mut Self;
 
+        /// Sets the pod's service account name.
         fn set_service_account(&mut self, name: impl Into<String>) -> &mut Self;
 
+        /// Sets the pod-level security context.
         fn set_security_context(&mut self, ctx: PodSecurityContext) -> &mut Self;
 
+        /// Sets whether containers in the pod share a PID namespace.
         fn set_share_process_namespace(&mut self, b: bool) -> &mut Self;
 
+        /// Sets the termination grace period in seconds.
         fn set_termination_grace_period_seconds(&mut self, v: u32) -> &mut Self;
 
+        /// Sets the pod's DNS configuration.
         fn set_dns_config(&mut self, cfg: PodDNSConfig) -> &mut Self;
 
+        /// Merges an affinity rule into the pod spec.
         fn push_affinity(&mut self, affinity: Affinity) -> &mut Self;
 
+        /// Collects HTTP readiness probes from all containers.
         fn get_readiness_probes(&mut self) -> Vec<HTTPProbe>;
 
+        /// Adds a volume to the pod spec.
         fn push_volume(&mut self, volume: Volume) -> &mut Self;
 
+        /// Adds a toleration to the pod spec.
         fn push_toleration(&mut self, toleration: Toleration) -> &mut Self;
 
+        /// Adds an image pull secret to the pod spec.
         fn push_image_pull_secret(&mut self, secret: impl Into<String>) -> &mut Self;
     }
 

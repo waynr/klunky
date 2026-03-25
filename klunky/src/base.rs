@@ -13,6 +13,7 @@ use k8s_openapi::apimachinery::pkg::util::intstr::IntOrString;
 
 use crate::default;
 
+/// Creates a [`Container`] with the given name and image, pre-initialized with empty resource limits, volume mounts, ports, and env vars.
 pub fn container(name: impl Into<String>, image: impl Into<String>) -> Container {
     Container {
         name: name.into(),
@@ -29,6 +30,7 @@ pub fn container(name: impl Into<String>, image: impl Into<String>) -> Container
     }
 }
 
+/// Creates a [`Deployment`] with the given name and namespace.
 pub fn deployment(name: impl Into<String>, namespace: impl Into<String>) -> Deployment {
     let name = name.into();
     Deployment {
@@ -41,6 +43,7 @@ pub fn deployment(name: impl Into<String>, namespace: impl Into<String>) -> Depl
     }
 }
 
+/// Creates a [`StatefulSet`] with the given name and namespace.
 pub fn stateful_set(name: impl Into<String>, namespace: impl Into<String>) -> StatefulSet {
     let name = name.into();
     StatefulSet {
@@ -53,6 +56,7 @@ pub fn stateful_set(name: impl Into<String>, namespace: impl Into<String>) -> St
     }
 }
 
+/// Creates a [`Namespace`] with the given name.
 pub fn namespace(name: impl Into<String>) -> Namespace {
     Namespace {
         metadata: ObjectMeta {
@@ -63,6 +67,7 @@ pub fn namespace(name: impl Into<String>) -> Namespace {
     }
 }
 
+/// Creates a [`Service`] with the given name, namespace, ports, and selector.
 pub fn service(
     name: impl Into<String>,
     namespace: impl Into<String>,
@@ -84,6 +89,7 @@ pub fn service(
     }
 }
 
+/// Creates a [`ServicePort`] with the given port, optional target port, protocol, and app protocol.
 pub fn service_port(
     port: i32,
     target_port: Option<i32>,
@@ -102,6 +108,7 @@ pub fn service_port(
 use k8s_openapi::api::networking::v1::Ingress;
 use k8s_openapi::api::networking::v1::IngressSpec;
 
+/// Creates an [`Ingress`] with the given name and ingress class, pre-initialized with empty rules.
 pub fn ingress(name: impl Into<String>, class: impl Into<String>) -> Ingress {
     let name = name.into();
     Ingress {
@@ -121,6 +128,7 @@ pub fn ingress(name: impl Into<String>, class: impl Into<String>) -> Ingress {
 use kube_custom_resources_rs::cert_manager_io::v1::issuers::Issuer;
 use kube_custom_resources_rs::cert_manager_io::v1::issuers::IssuerSpec;
 
+/// Creates a cert-manager [`Issuer`] with the given name.
 pub fn cert_issuer(name: impl Into<String>) -> Issuer {
     let name = name.into();
     Issuer {
@@ -137,6 +145,7 @@ pub fn cert_issuer(name: impl Into<String>) -> Issuer {
 
 use k8s_openapi::api::core::v1::PersistentVolumeClaim;
 
+/// Creates a [`PersistentVolumeClaim`] with the given name.
 pub fn persistent_volume_claim(name: impl Into<String>) -> PersistentVolumeClaim {
     PersistentVolumeClaim {
         metadata: ObjectMeta {
