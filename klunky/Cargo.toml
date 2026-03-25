@@ -1,0 +1,19 @@
+[package]
+name = "klunky"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+k8s-openapi = { workspace = true }
+kube = { workspace = true }
+kube-custom-resources-rs = { workspace = true }
+regex = "1.11.1"
+regress = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = "0.9.34"
+thiserror = "2.0.3"
+tracing = "0.1.40"
+
+[lints]
+workspace = true

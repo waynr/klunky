@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+
+members = [
+  "klunky", "komponents", "klunky-operator",
+]
+
+[workspace.dependencies]
+k8s-openapi = { version = "0.23.0", features = ["latest"] }
+kube = { version = "0.96.0", features = ["derive", "runtime"] }
+kube-custom-resources-rs = { version = "=2024.9.1", features = ["cert_manager_io"] }
+regress = "0.10.1"
+serde = { version = "1.0.210", features = ["derive"] }
+serde_json = "1.0.128"
+
+[workspace.lints.rust]
+#missing_copy_implementations = "deny"
+dead_code = "allow"
+missing_debug_implementations = "deny"
+rust_2018_idioms = { level = "deny", priority = -1 }
+unreachable_pub = "deny"
+# TODO: improve crate management so we can enable this lint rule
+#unused_crate_dependencies = "deny"
+
+[workspace.lints.clippy]
+clone_on_ref_ptr = "deny"
+dbg_macro = "deny"
+explicit_iter_loop = "deny"
+future_not_send = "deny"
+todo = "deny"
+use_self = "deny"
+
+[workspace.lints.rustdoc]
+bare_urls = "deny"
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "allow"
